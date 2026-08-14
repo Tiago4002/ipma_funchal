@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Funchal - Dados IPMA</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  }
+  .caixa {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    height: calc(100% - 4px);
+    margin: 2px;
+    padding: 3px 10px;
+    color: #000000;
+  }
+  .titulo {
+    font-size: 14px;
+    font-weight: 700;
+    color: #000000;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  .altitude {
+    font-size: 10px;
+    font-weight: 400;
+    color: #000000;
+    text-transform: none;
+    letter-spacing: normal;
+    margin-left: 4px;
+  }
+  .linha {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 3px;
+  }
+  .item {
+    display: grid;
+    grid-template-columns: 15px auto;
+    align-items: center;
+    gap: 6px;
+  }
+  .icone {
+    width: 15px;
+    height: 15px;
+    justify-self: center;
+  }
+  .valor {
+    font-size: 12px;
+    font-weight: 600;
+    color: #000000;
+    white-space: nowrap;
+  }
+  .erro {
+    font-size: 10px;
+    color: #000000;
+  }
+  .atualizado {
+    font-size: 8px;
+    color: #555555;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="caixa">
+  <span class="titulo"><span id="nomeEstacao">Funchal</span><span class="altitude">53 m</span></span>
+  <div class="linha">
+    <div class="item">
+      <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14 14.76V4a2 2 0 0 0-4 0v10.76a4 4 0 1 0 4 0z"/>
+        <line x1="12" y1="7" x2="12" y2="14"/>
+      </svg>
+      <span class="valor" id="temperatura">-- °C</span>
+    </div>
+    <div class="item">
+      <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9.59 4.59A2 2 0 1 1 11 8H2"/>
+        <path d="M12.59 19.41A2 2 0 1 0 14 16H2"/>
+        <path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2"/>
+      </svg>
+      <span class="valor" id="vento">-- km/h --</span>
+    </div>
+    <div class="item">
+      <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69s-5 5.6-5 9.31a5 5 0 0 0 10 0c0-3.71-5-9.31-5-9.31z"/>
+      </svg>
+      <span class="valor" id="precipitacao">-- mm</span>
+    </div>
+    <div class="item">
+      <svg class="icone" viewBox="0 0 24 24" fill="none" stroke="#000000" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2.69s-5 5.6-5 9.31a5 5 0 0 0 10 0c0-3.71-5-9.31-5-9.31z"/>
+        <path d="M9.5 12a2.5 2.5 0 0 0 2.5 2.5"/>
+      </svg>
+      <span class="valor" id="humidade">-- %</span>
+    </div>
+  </div>
+  <span class="erro" id="erroMsg"></span>
+  <span class="atualizado" id="horaAtualizacao"></span>
+</div>
+
+<script>
+// ---------------------------------------------------------
+// Dados atuais - estação IPMA do Funchal (Madeira)
+// Fonte: obs-surface.geojson (IPMA, atualização horária)
+// Mostra: temperatura, vento (intensidade + direção),
+// precipitação acumulada, humidade
+// Atualiza a cada 10 minutos
+// ---------------------------------------------------------
+
+const OBS_URL = "https://api.ipma.pt/open-data/observation/meteorology/stations/obs-surface.geojson";
+
+// Filtro do nome da estação: inclui este termo, exclui o outro
+const INCLUI = "funchal";
+const EXCLUI = "monte";
+
+// Bounding box da Madeira - obrigatório aqui, porque "monte" sozinho
+// também apanha estações do continente (ex. Monte Real)
+const BBOX = { latMin: 32.3, latMax: 33.2, lonMin: -17.3, lonMax: -16.2 };
+
+const REFRESH_MS = 10 * 60 * 1000; // 10 minutos
+
+function formatar(valor, casasDecimais, sufixo) {
+  if (valor === undefined || valor === null || valor === -99.0) return "--";
+  return valor.toFixed(casasDecimais) + sufixo;
+}
+
+async function atualizar() {
+  const elTemp = document.getElementById("temperatura");
+  const elVento = document.getElementById("vento");
+  const elPrec = document.getElementById("precipitacao");
+  const elHum = document.getElementById("humidade");
+  const elErro = document.getElementById("erroMsg");
+  const elHora = document.getElementById("horaAtualizacao");
+  elErro.textContent = "";
+
+  try {
+    const resp = await fetch(OBS_URL);
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+
+    const feature = data.features.find(f => {
+      const nome = (f.properties.localEstacao || "").toLowerCase();
+      const [lon, lat] = f.geometry.coordinates;
+      const dentroMadeira = lat >= BBOX.latMin && lat <= BBOX.latMax && lon >= BBOX.lonMin && lon <= BBOX.lonMax;
+      return nome.includes(INCLUI) && !nome.includes(EXCLUI) && dentroMadeira;
+    });
+
+    if (!feature) throw new Error("estação não encontrada");
+
+    const p = feature.properties;
+
+    elTemp.textContent = formatar(p.temperatura, 1, " °C");
+
+    const velocidade = formatar(p.intensidadeVentoKM, 0, " km/h");
+    const direcao = p.descDirVento || "--";
+    elVento.textContent = velocidade === "--" ? "--" : velocidade + " " + direcao;
+
+    elPrec.textContent = formatar(p.precAcumulada, 1, " mm");
+    elHum.textContent = formatar(p.humidade, 0, " %");
+
+    if (p.time) {
+      const hhmm = p.time.split("T")[1]?.substring(0, 5);
+      elHora.textContent = hhmm ? "atualizado: " + hhmm : "";
+    }
+
+  } catch (err) {
+    elErro.textContent = "erro: " + err.message;
+  }
+}
+
+atualizar();
+setInterval(atualizar, REFRESH_MS);
+
+</script>
+
+</body>
+</html>
