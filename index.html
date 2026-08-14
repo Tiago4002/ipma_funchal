@@ -19,59 +19,59 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
     height: calc(100% - 4px);
     margin: 2px;
-    padding: 3px 10px;
+    padding: 2px 7px;
     color: #000000;
   }
   .titulo {
-    font-size: 14px;
+    font-size: 10px;
     font-weight: 700;
     color: #000000;
     letter-spacing: 0.5px;
     text-transform: uppercase;
   }
   .altitude {
-    font-size: 10px;
+    font-size: 7px;
     font-weight: 400;
     color: #000000;
     text-transform: none;
     letter-spacing: normal;
-    margin-left: 4px;
+    margin-left: 3px;
   }
   .linha {
     display: flex;
     flex-direction: column;
     align-items: stretch;
     justify-content: center;
-    gap: 3px;
+    gap: 2px;
   }
   .item {
     display: grid;
-    grid-template-columns: 15px auto;
+    grid-template-columns: 11px auto;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
   }
   .icone {
-    width: 15px;
-    height: 15px;
+    width: 11px;
+    height: 11px;
     justify-self: center;
   }
   .valor {
-    font-size: 12px;
+    font-size: 9px;
     font-weight: 600;
     color: #000000;
     white-space: nowrap;
   }
   .erro {
-    font-size: 10px;
+    font-size: 7px;
     color: #000000;
   }
   .atualizado {
-    font-size: 8px;
+    font-size: 6px;
     color: #555555;
-    margin-top: 2px;
+    margin-top: 1px;
   }
 </style>
 </head>
@@ -110,7 +110,7 @@
     </div>
   </div>
   <span class="erro" id="erroMsg"></span>
-  <span class="atualizado" id="horaAtualizacao"></span>
+  <span class="atualizado">fonte: IPMA · <span id="horaAtualizacao"></span></span>
 </div>
 
 <script>
@@ -175,7 +175,7 @@ async function atualizar() {
 
     if (p.time) {
       const hhmm = p.time.split("T")[1]?.substring(0, 5);
-      elHora.textContent = hhmm ? "atualizado: " + hhmm : "";
+      elHora.textContent = hhmm ? "atualizado: " + hhmm + " UTC" : "";
     }
 
   } catch (err) {
